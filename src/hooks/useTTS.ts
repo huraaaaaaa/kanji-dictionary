@@ -2,17 +2,55 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+// Voice name substrings ordered by preference (most natural first)
+const PREFERRED_VOICE_KEYWORDS = [
+  'Google 日本語',
+  'Google Japanese',
+  'Nanami',       // Microsoft neural (Edge)
+  'Kyoko',        // Apple macOS — decent quality
+  'O-ren',        // Apple
+  'Haruka',       // Microsoft
+  'Ichiro',       // Microsoft
+];
+
+function pickBestJapaneseVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const japanese = voices.filter(
+    (v) => v.lang.startsWith('ja') || v.lang.startsWith('ja-JP')
+  );
+  if (japanese.length === 0) return null;
+
+  for (const keyword of PREFERRED_VOICE_KEYWORDS) {
+    const match = japanese.find((v) => v.name.includes(keyword));
+    if (match) return match;
+  }
+
+  // Prefer remote/online voices over local ones (usually better quality)
+  const remote = japanese.find((v) => !v.localService);
+  if (remote) return remote;
+
+  return japanese[0];
+}
+
 export function useTTS() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
+  const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
-    setIsSupported(typeof window !== 'undefined' && 'speechSynthesis' in window);
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    setIsSupported(true);
+
+    const loadVoices = () => {
+      voiceRef.current = pickBestJapaneseVoice(window.speechSynthesis.getVoices());
+    };
+
+    loadVoices();
+    // Chrome loads voices asynchronously
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      window.speechSynthesis.cancel();
     };
   }, []);
 
@@ -21,8 +59,10 @@ export function useTTS() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
-    utterance.rate = 0.85;
-    utterance.pitch = 1.1;
+    if (voiceRef.current) utterance.voice = voiceRef.current;
+    utterance.rate = 0.78;   // slightly slower = clearer for kids
+    utterance.pitch = 1.0;   // neutral pitch sounds more natural
+    utterance.volume = 1.0;
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
