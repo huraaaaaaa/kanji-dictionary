@@ -1,14 +1,16 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 interface TopBarProps {
   title?: string;
   showBack?: boolean;
+  rightElement?: ReactNode;
 }
 
-export default function TopBar({ title = '国語辞典', showBack = false }: TopBarProps) {
+export default function TopBar({ title = '国語辞典', showBack = false, rightElement }: TopBarProps) {
   const router = useRouter();
   return (
     <header className="fixed top-0 left-0 right-0 z-10 bg-white border-b border-gray-200 shadow-sm">
@@ -31,6 +33,7 @@ export default function TopBar({ title = '国語辞典', showBack = false }: Top
           </Link>
         )}
         <h1 className="text-lg font-bold text-blue-900 flex-1">{title}</h1>
+        {rightElement}
       </div>
     </header>
   );

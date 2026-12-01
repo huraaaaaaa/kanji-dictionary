@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ProgressData, TestResult } from '@/types';
 import { getProgress, saveProgress } from '@/lib/storage';
+import { getProgressForUser, saveProgressForUser } from '@/lib/userStorage';
+import { useUserContext } from '@/context/UserContext';
 
 export function useProgress() {
+  const { activeUser } = useUserContext();
+
   const [data, setData] = useState<ProgressData>({
     learnedWords: [],
     favoriteWords: [],
@@ -13,16 +17,27 @@ export function useProgress() {
   });
 
   useEffect(() => {
-    setData(getProgress());
-  }, []);
+    if (activeUser) {
+      setData(getProgressForUser(activeUser.id));
+    } else {
+      setData(getProgress());
+    }
+  }, [activeUser]);
 
-  const update = useCallback((updater: (prev: ProgressData) => ProgressData) => {
-    setData((prev) => {
-      const next = updater(prev);
-      saveProgress(next);
-      return next;
-    });
-  }, []);
+  const update = useCallback(
+    (updater: (prev: ProgressData) => ProgressData) => {
+      setData((prev) => {
+        const next = updater(prev);
+        if (activeUser) {
+          saveProgressForUser(activeUser.id, next);
+        } else {
+          saveProgress(next);
+        }
+        return next;
+      });
+    },
+    [activeUser]
+  );
 
   const markLearned = useCallback((word: string) => {
     update((prev) => {

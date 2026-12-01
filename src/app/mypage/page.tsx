@@ -1,10 +1,19 @@
 'use client';
 
+import Link from 'next/link';
 import TopBar from '@/components/layout/TopBar';
 import PageWrapper from '@/components/layout/PageWrapper';
 import Furigana from '@/components/Furigana';
 import FuriganaHtml from '@/components/FuriganaHtml';
 import { useProgress } from '@/hooks/useProgress';
+import { useUserContext } from '@/context/UserContext';
+import { useStreaks } from '@/hooks/useStreaks';
+import { resetProgressForUser } from '@/lib/userStorage';
+import { getSRSData } from '@/lib/userStorage';
+import { getDueCards } from '@/lib/srs';
+import { getTodayString } from '@/lib/dateUtils';
+import UserAvatar from '@/components/users/UserAvatar';
+import StreakBadge from '@/components/study/StreakBadge';
 import dictionaryData from '@/data/dictionary.json';
 import { KanjiEntry } from '@/types';
 import { resetProgress } from '@/lib/storage';
@@ -18,14 +27,28 @@ const TYPE_LABEL: Record<string, React.ReactNode> = {
 };
 
 export default function MyPage() {
+  const { activeUser } = useUserContext();
+  const { streak } = useStreaks();
   const {
     learnedWords, favoriteWords, difficultWords, testHistory,
     accuracy, toggleFavorite, removeDifficultWord,
   } = useProgress();
 
+  const srsStats = (() => {
+    if (!activeUser) return null;
+    const srs = getSRSData(activeUser.id);
+    const total = Object.keys(srs.cards).length;
+    const due = getDueCards(srs, getTodayString()).length;
+    return { total, due };
+  })();
+
   const handleReset = () => {
     if (confirm('学習記録をすべてリセットしますか？')) {
-      resetProgress();
+      if (activeUser) {
+        resetProgressForUser(activeUser.id);
+      } else {
+        resetProgress();
+      }
       window.location.reload();
     }
   };
@@ -34,6 +57,39 @@ export default function MyPage() {
     <>
       <TopBar title="マイページ" />
       <PageWrapper>
+        {/* User section */}
+        {activeUser && (
+          <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-200 p-4 mb-6">
+            <div className="flex items-center gap-3">
+              <UserAvatar user={activeUser} size="md" />
+              <div>
+                <p className="font-bold text-gray-800">{activeUser.name}</p>
+                <StreakBadge streak={streak.currentStreak} />
+              </div>
+            </div>
+            <Link
+              href="/users"
+              className="text-xs text-blue-500 font-medium border border-blue-200 rounded-lg px-3 py-1.5"
+            >
+              きりかえ
+            </Link>
+          </div>
+        )}
+
+        {/* SRS stats */}
+        {srsStats && (
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="bg-green-50 rounded-2xl border border-green-100 p-4 text-center">
+              <p className="text-3xl font-bold text-green-700">{srsStats.total}</p>
+              <p className="text-xs text-green-600 mt-1">おぼえた単語</p>
+            </div>
+            <div className="bg-orange-50 rounded-2xl border border-orange-100 p-4 text-center">
+              <p className="text-3xl font-bold text-orange-600">{srsStats.due}</p>
+              <p className="text-xs text-orange-500 mt-1">今日の復習</p>
+            </div>
+          </div>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="bg-white rounded-2xl border border-gray-200 p-4 text-center">

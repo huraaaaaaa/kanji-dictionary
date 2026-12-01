@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import BottomNav from '@/components/layout/BottomNav';
+import { UserProvider } from '@/context/UserContext';
 
 export const metadata: Metadata = {
   title: '小学生向け国語辞典',
@@ -15,8 +16,10 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body className="antialiased">
-        {children}
-        <BottomNav />
+        <UserProvider>
+          {children}
+          <BottomNav />
+        </UserProvider>
       </body>
     </html>
   );

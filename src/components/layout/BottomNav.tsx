@@ -3,8 +3,20 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useUserContext } from '@/context/UserContext';
+import { COLOR_CLASSES } from '@/types/users';
 
 const NAV_ITEMS: { href: string; ariaLabel: string; label: React.ReactNode; icon: React.ReactNode }[] = [
+  {
+    href: '/study',
+    ariaLabel: '学習',
+    label: <><ruby>学習<rt>がくしゅう</rt></ruby></>,
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+      </svg>
+    ),
+  },
   {
     href: '/dictionary',
     ariaLabel: '辞典',
@@ -42,6 +54,9 @@ const NAV_ITEMS: { href: string; ariaLabel: string; label: React.ReactNode; icon
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const { activeUser } = useUserContext();
+
+  const avatarColors = activeUser ? COLOR_CLASSES[activeUser.color] : null;
 
   return (
     <>
@@ -68,7 +83,27 @@ export default function BottomNav() {
       </nav>
 
       {/* Tablet/iPad: left sidebar */}
-      <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-10 w-20 flex-col items-center bg-white border-r border-gray-200 pt-20 pb-6 gap-2">
+      <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-10 w-20 flex-col items-center bg-white border-r border-gray-200 pt-4 pb-6 gap-2">
+        {/* User avatar */}
+        <Link
+          href="/users"
+          className="mb-2 flex flex-col items-center gap-1 group"
+          aria-label="ユーザー切り替え"
+        >
+          {activeUser && avatarColors ? (
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${avatarColors.bg} ring-2 ring-transparent group-hover:ring-blue-300 transition-all`}>
+              {activeUser.avatar}
+            </div>
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
+              👤
+            </div>
+          )}
+          <span className="text-[10px] text-gray-400 leading-tight text-center max-w-[60px] truncate">
+            {activeUser?.name ?? 'ユーザー'}
+          </span>
+        </Link>
+
         {NAV_ITEMS.map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
