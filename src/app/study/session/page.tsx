@@ -22,9 +22,11 @@ export default function StudySessionPage() {
     sessionSummary,
     uniqueCompleted,
     totalUnique,
+    seenCount,
     completedWords,
     flip,
     rate,
+    finishSession,
   } = useStudySession();
 
   useEffect(() => {
@@ -115,7 +117,13 @@ export default function StudySessionPage() {
       <header className="fixed top-0 left-0 right-0 md:left-20 z-10 bg-white border-b border-gray-100 shadow-sm">
         <div className="max-w-2xl mx-auto flex items-center justify-between h-14 px-4">
           <button
-            onClick={() => router.push('/study')}
+            onClick={() => {
+              if (seenCount === 0) {
+                router.push('/study');
+              } else {
+                finishSession();
+              }
+            }}
             className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
             aria-label="やめる"
           >
@@ -156,6 +164,15 @@ export default function StudySessionPage() {
             <div className={`transition-all duration-300 ${isFlipped ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
               <RatingButtons onRate={rate} disabled={!isFlipped} />
             </div>
+
+            {isTimeUp && (
+              <button
+                onClick={() => { finishSession(); }}
+                className="w-full bg-orange-500 text-white font-bold py-4 rounded-2xl text-center text-base animate-pulse"
+              >
+                ⏱️ じかんきれ！おわる
+              </button>
+            )}
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center">

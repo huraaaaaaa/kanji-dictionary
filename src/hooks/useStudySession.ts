@@ -55,6 +55,7 @@ export function useStudySession() {
 
   const queueRef = useRef<StudyQueueItem[]>([]);
   const completedRef = useRef<Map<string, CompletedCard>>(new Map());
+  const seenWordsRef = useRef<Set<string>>(new Set()); // every word rated at least once
   const ratingsRef = useRef<Record<StudyRating, number>>({ again: 0, hard: 0, good: 0, easy: 0 });
   const elapsedRef = useRef(0);
   const startTimeRef = useRef('');
@@ -127,8 +128,8 @@ export function useStudySession() {
 
     saveStudySession(activeUser.id, record);
 
-    // Save completed word list for post-session quiz
-    const studiedWords = Array.from(completedRef.current.keys());
+    // Save all seen words for post-session quiz (even partially studied ones)
+    const studiedWords = Array.from(seenWordsRef.current);
     saveQuizWords(activeUser.id, studiedWords);
 
     setSessionSummary(record);
@@ -149,6 +150,9 @@ export function useStudySession() {
 
       ratingsRef.current = { ...ratingsRef.current, [rating]: ratingsRef.current[rating] + 1 };
       setRatings({ ...ratingsRef.current });
+
+      // Track every word seen (for quiz, regardless of pass count)
+      seenWordsRef.current.add(item.word);
 
       let pushBack = false;
 
@@ -191,8 +195,9 @@ export function useStudySession() {
   );
 
   useEffect(() => {
-    if (phase !== 'studying') return;
-    if (isTimeUp && currentIdx >= queueRef.current.length) {
+    if (phase !== 'studying' || !isTimeUp) return;
+    // Auto-finish: either queue is exhausted, or no card is currently shown
+    if (currentIdx >= queueRef.current.length || !queueRef.current[currentIdx]) {
       finishSession();
     }
   }, [isTimeUp, currentIdx, phase, finishSession]);
@@ -202,7 +207,8 @@ export function useStudySession() {
 
   const uniqueCompleted = completedRef.current.size;
   const totalUnique = initialLengthRef.current;
-  const completedWords = Array.from(completedRef.current.keys());
+  const seenCount = seenWordsRef.current.size;
+  const completedWords = Array.from(seenWordsRef.current);
 
   return {
     phase,
@@ -216,6 +222,7 @@ export function useStudySession() {
     ratings,
     uniqueCompleted,
     totalUnique,
+    seenCount,
     completedWords,
     flip,
     rate,
