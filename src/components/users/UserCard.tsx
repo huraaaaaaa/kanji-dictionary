@@ -30,6 +30,17 @@ export default function UserCard({ user, streak, onSelect, onEdit, onDelete }: U
 
   return (
     <div className="relative">
+      {/* Edit button — always visible in top-right corner */}
+      <button
+        onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
+        className="absolute top-2 right-2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white/70 hover:bg-white text-gray-400 hover:text-gray-700 transition-colors shadow-sm"
+        aria-label="編集"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+        </svg>
+      </button>
+
       <button
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -52,7 +63,7 @@ export default function UserCard({ user, streak, onSelect, onEdit, onDelete }: U
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden min-w-[160px]">
+          <div className="absolute top-10 right-2 z-50 bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden min-w-[160px]">
             <button
               onClick={() => { setMenuOpen(false); onEdit(); }}
               className="w-full px-4 py-3 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
