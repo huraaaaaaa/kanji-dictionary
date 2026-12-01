@@ -6,14 +6,20 @@ import { useUserContext } from '@/context/UserContext';
 import { getQuizWords } from '@/lib/userStorage';
 import { getAllVocabSorted, VocabWithGrade } from '@/lib/srs';
 import { KanjiEntry } from '@/types';
+import FuriganaHtml from '@/components/FuriganaHtml';
 import dictionaryData from '@/data/dictionary.json';
 
 const allVocab = getAllVocabSorted(dictionaryData as KanjiEntry[]);
 const vocabMap = new Map<string, VocabWithGrade>(allVocab.map((v) => [v.word, v]));
 
+interface Choice {
+  key: string;           // plain meaning — used for identity / correctIndex lookup
+  furigana?: string;     // HTML with <ruby> for display
+}
+
 interface Question {
   vocab: VocabWithGrade;
-  choices: string[]; // meanings, choices[0] is always correct before shuffle
+  choices: Choice[];
   correctIndex: number;
 }
 
@@ -26,10 +32,11 @@ function buildQuestions(words: string[]): Question[] {
         .filter((v) => v.word !== vocab.word && v.meaning)
         .sort(() => Math.random() - 0.5)
         .slice(0, 3)
-        .map((v) => v.meaning);
+        .map((v): Choice => ({ key: v.meaning, furigana: v.meaningFurigana }));
 
-      const choices = [vocab.meaning, ...wrongPool].sort(() => Math.random() - 0.5);
-      const correctIndex = choices.indexOf(vocab.meaning);
+      const correct: Choice = { key: vocab.meaning, furigana: vocab.meaningFurigana };
+      const choices = [correct, ...wrongPool].sort(() => Math.random() - 0.5);
+      const correctIndex = choices.findIndex((c) => c.key === vocab.meaning);
       return { vocab, choices, correctIndex };
     });
 }
@@ -194,7 +201,9 @@ export default function QuizPage() {
                 <span className="inline-block mr-3 text-gray-400 font-normal text-sm">
                   {String.fromCharCode(0x30A2 + idx * 2)}
                 </span>
-                {choice}
+                {choice.furigana
+                  ? <FuriganaHtml html={choice.furigana} />
+                  : choice.key}
                 {answered && isCorrect && (
                   <span className="ml-2 text-green-500">✓</span>
                 )}
